@@ -1,10 +1,30 @@
 # Datheon · Machine Learning & Data Science Internship
 
-Three supervised learning studies use the same evaluation principle. Reserve 20% of the data, fit preprocessing on training rows only, then report performance on the untouched test set. All three notebooks include saved results and figures.
+## Results across matched validation folds
+
+The final section of each notebook compares the required models with additional candidates. The table reports **mean validation scores** on the training portion only. Each comparison uses the same rows for every candidate within that task.
+
+| Task | Metric | Original model | Highest validation mean | Folds |
+|---|---|---|---|---|
+| Iris | Accuracy | Logistic regression 96.08% | QDA **96.75%** | 5 × 10 rounds |
+| Housing | R² | OLS 0.6332 | Boosted trees **0.8505** | 5 |
+| Churn | ROC-AUC | XGBoost 0.8465 | Logistic regression with log features **0.8509** | 5 × 3 rounds |
+
+**The strongest gain was in housing.** When entire geographic grid squares were withheld, boosted trees still led OLS by 0.1349 R². The smaller Iris and churn gains are within observed fold variation.
+
+### Original 20% test split
+
+The original test results were known before the additional experiments. These comparisons describe the same test rows and need independent replication. The task sections below retain the original benchmark results.
+
+| Task | Original | Additional model | Practical effect |
+|---|---:|---:|---|
+| Iris accuracy | 93.33% | 100% | QDA classified two more flowers correctly out of 30 |
+| Housing RMSE | $71,190 | $43,448 | Boosted trees cut RMSE by 39% and achieved R² of 0.8559 |
+| Churn ROC-AUC | 0.8448 | 0.8487 | At 281 contacts, logistic regression found one fewer departure than XGBoost |
 
 ## Task 1 · [Iris species classification](Projects/Iris-Classification/iris.ipynb)
 
-Can four measurements identify a flower? Both classifiers got **28 of 30** test flowers right. Each correctly identified every setosa and swapped one versicolor and one virginica. The decision plots show how different boundaries can produce identical scores.
+Can four measurements identify a flower? Both original classifiers got **28 of 30** test flowers right. Each correctly identified every setosa and swapped one versicolor and one virginica. The decision plots show how different boundaries can produce identical scores.
 
 | Model | Accuracy | Macro precision | Macro recall | Macro F1 |
 |---|---:|---:|---:|---:|
@@ -13,7 +33,7 @@ Can four measurements identify a flower? Both classifiers got **28 of 30** test 
 
 ## Task 2 · [California housing regression](Projects/Housing-Price-Prediction/housing.ipynb)
 
-How well can district characteristics predict median house value? Ordinary least squares had the lowest test RMSE on 4,128 districts. The gap between the three fitted models was under $17, too small to support a strong preference from this split.
+How well can district characteristics predict median house value? Ordinary least squares had the lowest linear-model test RMSE on 4,128 districts. The gap between the three fitted models was under $17, too small to support a strong preference from this split.
 
 | Model | RMSE (USD) | MAE (USD) | R² |
 |---|---:|---:|---:|
@@ -46,6 +66,6 @@ python -m pip install -r requirements.txt
 python -m jupyterlab
 ```
 
-Open any notebook in its own folder and choose **Run All**. The first run downloads the dataset into the local Datasets folder and verifies its SHA-256 checksum. Subsequent runs reuse that copy. All splits use seed 42.
+Open any notebook in its own folder and choose **Run All**. The first run downloads the dataset into the local Datasets folder and verifies its SHA-256 checksum. Subsequent runs reuse that copy. The original splits use seed 42. Additional randomized validation uses seed 2026.
 
 Sources for the first two tasks are [Iris from Seaborn](https://github.com/mwaskom/seaborn-data/blob/master/iris.csv) and [California housing from Hands-On Machine Learning](https://github.com/ageron/handson-ml2/blob/master/datasets/housing/housing.csv).
