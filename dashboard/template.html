@@ -306,6 +306,19 @@
         margin-bottom: 12px;
       }
     }
+
+    textarea {
+      display:block; margin-top:10px; width:100%; min-height:155px;
+      border:1px solid #bab8ce; border-radius:10px; padding:14px;
+      resize:vertical; font:16px/1.6 Arial,sans-serif; color:inherit;
+    }
+    .factor {
+      display:grid;grid-template-columns: minmax(90px, 34%) 1fr 52px;
+      align-items:center;gap:10px;margin:15px 0;font-size:14px;overflow-wrap:anywhere;
+    }
+    .track {background:linear-gradient(90deg,#f6f5fc 49.5%,#b0acc9 49.5% 50.5%,#f6f5fc 50.5%);border-radius:4px}
+    .track div {height:14px;border-radius:3px}
+    @media(max-width:620px){nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}nav button{padding:10px 0}}
   </style>
   <header>
     <div class="brand">
@@ -319,6 +332,7 @@
     <nav aria-label="Projects">
       <button>Iris species</button><button>California housing</button
       ><button>Customer churn</button>
+      <button>Review sentiment</button>
     </nav>
     <div class="row" id="title">
       <div>
@@ -363,7 +377,80 @@
     const $ = (id) => document.getElementById(id),
       money = (n) => "$" + Math.round(n).toLocaleString("en-US");
     let models, key, cfg, x;
+    // Match the review notebook's preprocessing and sublinear TF-IDF.
+    function reviewScore(text) {
+      const {terms, lemmas, stop, bias} = models.sentiment;
+      const tokens = text.toLowerCase().replaceAll("’", "'")
+        .replaceAll("cannot", "can not").replaceAll("n't", " not").match(/[a-z]{2,}/g) || [];
+      const words = [];
+      let negate = false;
+      for (const token of tokens) {
+        if (stop.includes(token)) continue;
+        const word = Object.hasOwn(lemmas, token) ? lemmas[token] : token;
+        const negative = ["no","not","never"].includes(word);
+        words.push(negate && !negative ? "not_"+word : word);
+        negate = negative;
+      }
+      const counts = new Map();
+      const pairs = words.slice(1).map((w,i)=>words[i]+" "+w);
+      for (const term of words.concat(pairs)) {
+        if (Object.hasOwn(terms, term)) counts.set(term, (counts.get(term)||0)+1);
+      }
+      let squared = 0;
+      const contributions = [];
+      for (const [term,count] of counts) {
+        const [idf, weight] = terms[term];
+        const value = (1+Math.log(count))*idf;
+        squared += value*value;
+        contributions.push([term, value*weight]);
+      }
+      let score = bias;
+      for (const row of contributions) {
+        row[1] /= Math.sqrt(squared);
+        score += row[1];
+      }
+      contributions.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+      return {positive:1/(1+Math.exp(-score)), contributions};
+    }
+
+    function renderReview() {
+      const {positive, contributions} = reviewScore($("review").value);
+      const plot = $("plot");
+      plot.replaceChildren();
+      $("sample").textContent = contributions.length+" matched terms";
+      if (!contributions.length) {
+        $("result").textContent = "Add more detail";
+        $("why").textContent = "Try an English review with familiar product or film terms.";
+        plot.textContent = "No matching words or phrases yet.";
+        return;
+      }
+      const confidence = Math.max(positive,1-positive);
+      $("result").textContent = (positive>=.5?"Positive":"Negative")+" · "+(100*confidence).toFixed(1)+"%";
+      $("why").textContent = confidence<.6 ? "Close call. The model sees mixed or weak evidence." :
+        "Model confidence for this label. The percentage is uncalibrated.";
+      const strongest = Math.abs(contributions[0][1]) || 1;
+      for (const [term,effect] of contributions.slice(0,6)) {
+        const row = document.createElement("div");
+        row.className = "factor";
+        const label = document.createElement("span");
+        label.textContent = term.replaceAll("_"," ");
+        const track = document.createElement("div");
+        track.className = "track";
+        const bar = document.createElement("div");
+        const width = 50*Math.abs(effect)/strongest;
+        bar.style.width = width+"%";
+        bar.style.marginLeft = (effect<0?50-width:50)+"%";
+        bar.style.background = effect<0?"#ae3853":"#007b68";
+        track.append(bar);
+        const value = document.createElement("strong");
+        value.textContent = (effect>0?"+":"")+effect.toFixed(2);
+        row.append(label,track,value);
+        plot.append(row);
+      }
+    }
+
     function predict(k, d) {
+      if (k === "sentiment") return reviewScore(d).positive;
       const m = models[k];
       if (k === "iris") {
         const v = [
@@ -570,6 +657,20 @@
       },
     };
     const colors = ["#6642db", "#00957a", "#e57624"];
+    configs.sentiment = {
+      title: "How does this review sound?",
+      intro: "Type an English product or movie review. Your text stays in this browser.",
+      algo: "TF-IDF · Multinomial Naive Bayes",
+      metric: "Mean accuracy",
+      chart: "What shaped the prediction?",
+      presets: {
+        "Product praise": "Excellent sound and great battery life.",
+        "Movie complaint": "Terrible movie, a waste of time.",
+        "Mixed feedback": "Great sound but terrible battery life.",
+        "Write your own": ""
+      },
+      note: "Trained on short Amazon and IMDb reviews. Sarcasm, mixed opinions and unfamiliar terms can confuse it. There is no neutral label."
+    };
     function plot(a, b) {
       const [xl, yl, xmax, ymax] = cfg.axes;
       const X = (v) => 55 + (v / xmax) * 510,
@@ -674,6 +775,22 @@
       $("why").innerHTML = why;
     }
     function reset() {
+      if (key === "sentiment") {
+        $("more").hidden = true;
+        $("extra").replaceChildren();
+        const label = document.createElement("label");
+        label.textContent = "Your review";
+        const input = document.createElement("textarea");
+        input.id = "review";
+        input.maxLength = 2000;
+        input.placeholder = "What did you like or dislike?";
+        input.value = cfg.presets[$("preset").value];
+        input.oninput = renderReview;
+        label.append(input);
+        $("controls").replaceChildren(label);
+        renderReview();
+        return;
+      }
       x = { ...cfg.presets[$("preset").value] };
       $("controls").replaceChildren();
       $("extra").replaceChildren();
@@ -725,11 +842,18 @@
         algorithm: cfg.algo,
         note: cfg.note,
         chartTitle: cfg.chart,
-        sample: models[k].dots.length + " training examples",
+        sample: k === "sentiment" ? "" : models[k].dots.length + " training examples",
       }))
         $(id).textContent = value;
       $("metric").innerHTML =
         cfg.metric + " <strong>" + cfg.score + "</strong>";
+      if (k === "sentiment") {
+        $("legend").innerHTML = '<span style="--c:#ae3853">Negative</span><span style="--c:#007b68">Positive</span>';
+        $("foot").textContent = "Five-fold validation · Bars show the six largest contributions to positive log odds, scaled to the strongest term. The model also uses a class prior.";
+        $("preset").replaceChildren(...Object.keys(cfg.presets).map(name=>new Option(name,name)));
+        reset();
+        return;
+      }
       $("legend").innerHTML = [...cfg.legend, "Your scenario"]
         .map(
           (s, i) =>
@@ -756,6 +880,7 @@
       models = await new Response(
         stream.pipeThrough(new DecompressionStream("gzip")),
       ).json();
+      configs.sentiment.score = (100*models.sentiment.accuracy).toFixed(2)+"%";
       configs.housing.fields.at(-1)[2] = [
         "<1H OCEAN",
         ...models.housing.categories,

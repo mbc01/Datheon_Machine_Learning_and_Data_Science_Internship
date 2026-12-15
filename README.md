@@ -1,20 +1,21 @@
 # Datheon · Machine Learning & Data Science Internship
 
-**[Open Model Lab](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/)** · [Watch the 43-second demo](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/media/model-lab.mp4) · [Download the offline HTML](https://github.com/mbc01/Datheon_Machine_Learning_and_Data_Science_Internship/raw/refs/heads/main/index.html) · [Rebuild and verify](dashboard/README.md)
+**[Open Model Lab](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/)** · [Watch the 51-second demo](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/media/model-lab.mp4) · [Download the offline HTML](https://github.com/mbc01/Datheon_Machine_Learning_and_Data_Science_Internship/raw/refs/heads/main/index.html) · [Rebuild and verify](dashboard/README.md)
 
-Try three trained models directly in your browser. Start with a new telecom subscriber and switch the contract from monthly to two years. Does the score cross the alert threshold? Change tenure next and compare.
+Try four trained models directly in your browser. Start with a new telecom subscriber and switch the contract from monthly to two years. Does the score cross the alert threshold? Change tenure next and compare.
 
 [![Model Lab showing predicted Iris species and the training distribution](media/dashboard.png)](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/)
 
 ## Results across matched validation folds
 
-The final section of each notebook compares the required models with additional candidates. The table reports **mean validation scores** on the training portion only. Each comparison uses the same rows for every candidate within that task.
+Each notebook compares the required models with additional candidates. The table reports **mean validation scores** on the training portion only. Each comparison uses the same rows for every candidate within that task.
 
 | Task | Metric | Original model | Highest validation mean | Folds |
 |---|---|---|---|---|
 | Iris | Accuracy | Logistic regression 96.08% | QDA **96.75%** | 5 × 10 rounds |
 | Housing | R² | OLS 0.6332 | Boosted trees **0.8505** | 5 |
 | Churn | ROC-AUC | XGBoost 0.8465 | Logistic regression with log features **0.8509** | 5 × 3 rounds |
+| Reviews | Accuracy | Multinomial NB 84.07% | Linear SVM **84.65%** | 5 |
 
 **The strongest gain was in housing.** When entire geographic grid squares were withheld, boosted trees still led OLS by 0.1349 R². The smaller Iris and churn gains are within observed fold variation.
 
@@ -61,6 +62,22 @@ We trained two class-weighted models on [IBM telecom records](https://github.com
 
 XGBoost caught 306 of 374 departures at a threshold of 0.50. Compared with Random Forest, it caught 15 more departures and raised 32 more false alarms. Both exceeded the 0.80 ROC-AUC target. The small ranking difference on one split does not establish a clear winner. Contract type, tenure and internet service were the three strongest signals for both models.
 
+## Task 4 · [Review sentiment classification](Projects/Review-Sentiment/sentiment.ipynb)
+
+Type a short English review into **Review sentiment** in Model Lab. The words stay in the browser. Each bar shows how a term shifts the score toward one of the two labels. The demo uses Multinomial Naive Bayes. Its confidence is uncalibrated, and mixed opinions or sarcasm can be misleading.
+
+We cleaned 2,000 Amazon and IMDb sentences with tokenization, stopword filtering, dictionary-based lemmatization and a simple negation rule. After filtering duplicates, conflicts and empty inputs, 1,557 sentences went to training and 390 to testing. The pipeline learns TF-IDF weights for words and word pairs inside each training fold.
+
+| Model | Test accuracy | Test macro F1 |
+|---|---:|---:|
+| Multinomial Naive Bayes | 83.08% | 0.8307 |
+| Logistic regression | 80.26% | 0.8023 |
+| Linear SVM | 81.54% | 0.8151 |
+
+Naive Bayes identified 324 of 390 labels correctly. It performed better on Amazon (87.6%) than IMDb (78.7%). Source data adapted from D. Kotzias, [Sentiment Labelled Sentences](https://doi.org/10.24432/C57604), UCI, 2015, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+![Sentiment demo showing negative and positive contributions](media/reviews.png)
+
 ## Reproduce the results
 
 Tested with Python 3.14.6 on Linux. From the repository root run
@@ -72,6 +89,6 @@ python -m pip install -r requirements.txt
 python -m jupyterlab
 ```
 
-Open any notebook in its own folder and choose **Run All**. The first run downloads the dataset into the local Datasets folder and verifies its SHA-256 checksum. Subsequent runs reuse that copy. The original splits use seed 42. Additional randomized validation uses seed 2026.
+Open any notebook in its own folder and choose **Run All**. The first run downloads the dataset into the local Datasets folder and verifies its SHA-256 checksum. Subsequent runs reuse that copy. The original splits use seed 42. Additional randomized validation for the first three tasks uses seed 2026. Review validation uses seed 42.
 
 Sources for the first two tasks are [Iris from Seaborn](https://github.com/mwaskom/seaborn-data/blob/master/iris.csv) and [California housing from Hands-On Machine Learning](https://github.com/ageron/handson-ml2/blob/master/datasets/housing/housing.csv).

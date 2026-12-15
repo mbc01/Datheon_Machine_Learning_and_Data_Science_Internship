@@ -93,7 +93,7 @@ def housing():
 
 
 if __name__ == "__main__":
-    models = {}
+    models = {"sentiment": json.loads(Path("Datasets/sentiment-model.json").read_text())}
     for name, fn in [("iris", iris), ("housing", housing), ("churn", churn)]:
         models[name], test, expected = fn()
         # Local parity fixtures only. Never embedded in the public dashboard.

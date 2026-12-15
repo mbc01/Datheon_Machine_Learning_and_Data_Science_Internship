@@ -18,7 +18,7 @@ async function verify() {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(pathToFileURL("index.html").href);
     await page.waitForSelector("#result", { timeout: 12000 });
-    for (const [i, key] of ["iris", "housing", "churn"].entries()) {
+    for (const [i, key] of ["iris", "housing", "churn", "sentiment"].entries()) {
       await page.locator("nav button").nth(i).click();
       const data = JSON.parse(
         fs.readFileSync("Datasets/" + key + "-check.json"),
@@ -47,7 +47,19 @@ async function verify() {
       await page.selectOption("#preset", { index: 1 });
       assert.notEqual(await result.innerText(), before);
       await page.selectOption("#preset", { index: 0 });
-      await page.locator("#controls input").first().press("End");
+      if (key === "sentiment") {
+        assert.match(before, /Positive/);
+        await page.fill("#review", "Terrible movie, a waste of time.");
+        assert.match(await result.innerText(), /Negative/);
+        assert(await page.locator(".factor").count() > 0);
+        await page.fill("#review", "the 123!");
+        assert.equal(await result.innerText(), "Add more detail");
+        assert.equal(await page.locator(".factor").count(), 0);
+        await page.fill("#review", "I didn’t like this movie.");
+        assert.match(await result.innerText(), /Negative/);
+      } else {
+        await page.locator("#controls input").first().press("End");
+      }
       assert.notEqual(await result.innerText(), before);
       await page.click("#reset");
       assert.equal(await result.innerText(), before);
