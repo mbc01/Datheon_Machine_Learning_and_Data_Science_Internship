@@ -1,5 +1,11 @@
 # Datheon · Machine Learning & Data Science Internship
 
+**[Open Model Lab](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/)** · [Download the offline HTML](https://github.com/mbc01/Datheon_Machine_Learning_and_Data_Science_Internship/raw/refs/heads/main/index.html) · [Rebuild and verify](dashboard/README.md)
+
+Try three trained models directly in your browser. Start with a new telecom subscriber and switch the contract from monthly to two years. Does the score cross the alert threshold? Change tenure next and compare.
+
+[![Model Lab showing predicted Iris species and the training distribution](media/dashboard.png)](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/)
+
 ## Results across matched validation folds
 
 The final section of each notebook compares the required models with additional candidates. The table reports **mean validation scores** on the training portion only. Each comparison uses the same rows for every candidate within that task.
