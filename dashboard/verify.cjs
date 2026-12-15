@@ -23,6 +23,9 @@ async function verify() {
       const data = JSON.parse(
         fs.readFileSync("Datasets/" + key + "-check.json"),
       );
+      const expectedCount = {iris: 30, housing: 4128, churn: 1409, sentiment: 390}[key];
+      assert.equal(data[0].length, expectedCount);
+      assert.equal(data[1].length, expectedCount);
       const error = await page.evaluate(
         ([key, [rows, refs]]) =>
           Math.max(
@@ -63,6 +66,27 @@ async function verify() {
       assert.notEqual(await result.innerText(), before);
       await page.click("#reset");
       assert.equal(await result.innerText(), before);
+      if (key === "housing") {
+        await page.locator("#total_rooms").press("Home");
+        assert.equal(await result.innerText(), "Check totals");
+        assert.equal(await page.locator("#plot svg").count(), 0);
+        await page.click("#reset");
+        await page.click("#more summary");
+        await page.locator("#population").press("Home");
+        assert.match(await page.locator("#why").innerText(), /Population/);
+        await page.click("#reset");
+        assert.equal(await result.innerText(), before);
+        assert.equal(await page.locator("#plot svg").count(), 1);
+      }
+      if (key === "sentiment") {
+        await page.selectOption("#preset", {label:"Write your own"});
+        assert.equal(await result.innerText(), "Add more detail");
+        await page.fill("#review", "great ".repeat(400));
+        assert.equal((await page.locator("#review").inputValue()).length, 2000);
+        assert.match(await result.innerText(), /Positive/);
+        await page.click("#reset");
+        assert.equal(await page.locator("#review").inputValue(), "");
+      }
       await page.setViewportSize({ width: 375, height: 800 });
       assert(
         await page.evaluate(() => document.documentElement.scrollWidth <= 375),

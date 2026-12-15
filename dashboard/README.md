@@ -28,4 +28,4 @@ npm install --prefix .verify --no-save playwright-core
 NODE_PATH="$PWD/.verify/node_modules" node dashboard/verify.cjs
 ```
 
-Chrome runs offline for this check. The script compares 30 Iris, 4,128 housing 1,409 churn and 390 sentiment predictions with Python, including records with missing values. It requires absolute error below one cent for housing and below 1e-8 for classification scores. It also tests presets, sliders, reset and horizontal overflow at 375 pixels.
+Chrome runs offline for this check. The script compares 30 Iris, 4,128 housing, 1,409 churn and 390 sentiment predictions with Python, including records with missing values. It requires absolute error below one cent for housing and below 1e-8 for classification scores. It also tests presets, sliders, reset and horizontal overflow at 375 pixels.
