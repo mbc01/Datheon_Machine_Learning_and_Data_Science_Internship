@@ -1,6 +1,6 @@
 # Datheon · Machine Learning & Data Science Internship
 
-**[Open Model Lab](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/)** · [Download the offline HTML](https://github.com/mbc01/Datheon_Machine_Learning_and_Data_Science_Internship/raw/refs/heads/main/index.html) · [Rebuild and verify](dashboard/README.md)
+**[Open Model Lab](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/)** · [Watch the 43-second demo](https://mbc01.github.io/Datheon_Machine_Learning_and_Data_Science_Internship/media/model-lab.mp4) · [Download the offline HTML](https://github.com/mbc01/Datheon_Machine_Learning_and_Data_Science_Internship/raw/refs/heads/main/index.html) · [Rebuild and verify](dashboard/README.md)
 
 Try three trained models directly in your browser. Start with a new telecom subscriber and switch the contract from monthly to two years. Does the score cross the alert threshold? Change tenure next and compare.
 
